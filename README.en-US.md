@@ -196,7 +196,7 @@ These characteristics can make Lofi a less distracting choice for background lis
 
 ### Prerequisites
 
-- Node.js `20.9` or higher (required by Next.js 16)
+- Node.js `22` or higher (build and CI run on Node 26 LTS)
 - npm, yarn, pnpm, or bun
 
 > [!TIP]
@@ -248,7 +248,7 @@ npm run start
 
 The runtime must provide:
 
-- Runtime requirement: Node.js `>= 20.9.0`
+- Runtime requirement: Node.js `>= 22.0.0`
 - Application type: Standard Next.js server-side application (not a pure static site)
 - API dependency: `/api/bilibili-stream` explicitly uses the Node.js runtime
 - Outbound access: The deployment environment must allow server-side access to `api.live.bilibili.com` and `api.github.com`
@@ -274,7 +274,7 @@ The runtime must provide:
 3. Keep the default Framework Preset as `Next.js`.
 4. Use the default Build Command, or explicitly enter `npm run build`.
 5. Use the default Install Command, or explicitly enter `npm install`.
-6. Set the Node.js version to `20.x` or higher.
+6. Set the Node.js version to `22.x` or higher.
 7. Current default public features usually don't require extra environment variables; just click `Deploy`.
 
 If you later enable databases, authentication, or other extensions in your own branch, add the corresponding environment variables then.

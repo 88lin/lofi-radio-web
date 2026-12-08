@@ -223,7 +223,7 @@ Lofi（Low Fidelity）低保真音乐常用于学习、编程、写作与办公�
 
 ### 环境要求
 
-- Node.js `20.9` 或更高版本（Next.js 16 要求）
+- Node.js `22` 或更高版本（构建与 CI 使用 Node 26 LTS）
 - npm、yarn、pnpm 或 bun
 
 > [!TIP]
@@ -275,7 +275,7 @@ npm run start
 
 运行环境需要满足：
 
-- 运行时要求：Node.js `>= 20.9.0`
+- 运行时要求：Node.js `>= 22.0.0`
 - 应用类型：标准 Next.js 服务端应用，不是纯静态站点
 - API 依赖：`/api/bilibili-stream` 显式使用 Node.js runtime
 - 外网访问：部署环境需要允许服务端访问 `api.live.bilibili.com` 和 `api.github.com`
@@ -301,7 +301,7 @@ npm run start
 3. 保持默认 Framework Preset 为 `Next.js`
 4. Build Command 使用默认值，或显式填写 `npm run build`
 5. 安装命令保持默认值，或显式填写 `npm install`
-6. Node.js 版本设置为 `20.x` 或更高
+6. Node.js 版本设置为 `22.x` 或更高
 7. 当前默认公开功能通常不需要额外环境变量，直接点击 `Deploy` 即可
 
 如果后续你在自己的分支中启用了数据库、鉴权或其他扩展能力，再按你的改动补充对应环境变量。
