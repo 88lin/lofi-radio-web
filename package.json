@@ -46,7 +46,8 @@
     "@babel/core@^7.24.4": "7.29.7",
     "brace-expansion@^1.1.7": "1.1.21",
     "brace-expansion@^5.0.5": "5.0.12",
-    "deepmerge-ts": "^8.0.2"
+    "deepmerge-ts": "^8.0.2",
+    "effect": "3.22.6"
   },
   "dependencies": {
     "@prisma/client": "^6.11.1",
@@ -108,7 +109,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "^16.2.11",
+    "eslint-config-next": "^16.5.1",
     "tailwindcss": "^4",
     "tsx": "^4.23.0",
     "tw-animate-css": "^1.3.5",
