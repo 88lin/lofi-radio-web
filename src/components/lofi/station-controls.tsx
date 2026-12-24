@@ -36,8 +36,8 @@ function useStationPlayback(stationId: string) {
    * 「用户想听，但还没有声音」。
    *
    * 两个信号都要：isLoading 覆盖「在连 / 在缓冲」，isSlowConnection 覆盖
-   * 看门狗已经判定卡住、但 isLoading 早被 canplay 清成 false 的情况
-   * （流走到末尾断掉就是这样）。只看 isLoading 的话，迷你岛显示「网络较慢…」
+   * 看门狗已经判定卡住、但没有收到 waiting 事件的情况。
+   * 只看 isLoading 的话，迷你岛显示「网络较慢…」
    * 而清单页里出问题的那一行什么都不显示——正好是这套改动要消灭的
    * 「状态不可见」。两处必须用同一个窗口。
    *
@@ -117,7 +117,7 @@ function StateIcon({
 function playbackLabel(station: Station, state: PlaybackState) {
   if (state.isFailed) return `重试播放 ${station.name}（播放失败）`;
   if (state.isSlow) return `${station.name} 网络较慢，仍在连接，点击停止`;
-  if (state.isBuffering) return `${station.name} 连接中，点击停止`;
+  if (state.isBuffering) return `${station.name} ${state.isSounding ? '缓冲中' : '连接中'}，点击停止`;
   return state.isActive ? `暂停 ${station.name}` : `播放 ${station.name}`;
 }
 

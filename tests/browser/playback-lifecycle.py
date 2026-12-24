@@ -128,12 +128,57 @@ async def main():
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch(headless=True)
         try:
+            await check_buffering_state(browser)
             for stage in ['resolver', 'probe', 'hls']:
                 for switch in [False, True]:
                     await check(browser, stage, switch)
             await check_probe_fallback(browser)
         finally:
             await browser.close()
+
+
+async def check_buffering_state(browser):
+    """Brief stalls must be visible even when the connection watchdog never fires."""
+    context = await browser.new_context()
+    page = await context.new_page()
+    try:
+        # Resume a direct audio station from the home page.
+        await page.add_init_script("""
+            localStorage.setItem('lofi-radio-storage', JSON.stringify({state: {stationIndex: 1}, version: 0}));
+        """)
+        await page.route('**/*streamafrica.net/**', lambda route: route.fulfill(
+            content_type='audio/wav', body=audio_fixture()))
+        await page.goto(BASE, wait_until='networkidle')
+        video = page.locator('video')
+        start = page.get_by_role('button', name='开始播放', exact=True)
+        # Keep the real decoder but expose only a short initial buffer.
+        await video.evaluate("""v => {
+            Object.defineProperty(v, 'buffered', {configurable: true, value: {
+                length: 1, start: () => 0, end: () => 0.5
+            }});
+        }""")
+        await start.click()
+        await page.wait_for_function("document.querySelector('video').readyState >= 3", timeout=4000)
+        connecting = page.get_by_role('button', name='连接中…', exact=True).first
+        await connecting.wait_for(timeout=2000)
+        assert await video.evaluate('v => v.paused')
+        await connecting.click()
+        await page.wait_for_function("!document.querySelector('video').hasAttribute('src')")
+        await video.evaluate('v => delete v.buffered')
+        await start.click()
+        await page.wait_for_function("document.querySelector('video').currentTime > 0", timeout=4000)
+        await video.dispatch_event('waiting')
+        await page.get_by_role('button', name='缓冲中…', exact=True).first.wait_for(timeout=2000)
+        await video.dispatch_event('canplay')
+        assert not await page.get_by_text('正在播放', exact=True).count()
+        await video.dispatch_event('playing')
+        await page.get_by_role('button', name='正在播放', exact=True).first.wait_for(timeout=2000)
+        await video.dispatch_event('waiting')
+        await page.get_by_role('button', name='缓冲中…', exact=True).first.click()
+        await page.wait_for_function("!document.querySelector('video').hasAttribute('src')")
+        print(json.dumps({'stage': 'home buffering and pause', 'result': 'PASS'}), flush=True)
+    finally:
+        await context.close()
 
 
 async def check_probe_fallback(browser):

@@ -356,6 +356,10 @@ export default function Home() {
   const handleThemeToggle = useCallback(() => { setTheme(resolvedTheme === 'dark' ? 'light' : 'dark'); }, [resolvedTheme, setTheme]);
   const hasError = useAudioStore((s) => s.hasError);
   const retryStation = useAudioStore((s) => s.retryStation);
+  // 短暂断流不会触发 pause，恢复前 isPlaying 和 isLoading 可以同时为真。
+  const playbackStatus = isPlaying
+    ? isSlowConnection ? '仍在缓冲…' : isLoading ? '缓冲中…' : '正在播放'
+    : isSlowConnection ? '网络较慢，连接中…' : '连接中…';
   const togglePlay = useCallback(() => {
     // 出错时点播放 = 重试当前电台，原因同播放器内的处理
     if (hasError) retryStation();
@@ -506,8 +510,8 @@ export default function Home() {
                     }}>
                     {hasError
                       ? <><RotateCcw className="w-5 h-5 mr-2" /><span>重试播放</span></>
-                      : isPlaying
-                        ? <><Pause className="w-5 h-5 mr-2" /><span>正在播放</span></>
+                      : userWantsPlay
+                        ? <><Pause className="w-5 h-5 mr-2" /><span>{playbackStatus}</span></>
                         : <><Play className="w-5 h-5 mr-2" /><span>开始播放</span></>}
                   </Button>
                 </motion.div>
@@ -571,7 +575,7 @@ export default function Home() {
 
               {/* 正在播放 */}
               <AnimatePresence>
-                {isPlaying && currentStation && (
+                {isPlaying && currentStation && userWantsPlay && !hasError && (
                   <motion.div initial={{ opacity: 0, y: 12, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: 0.95 }}
                     transition={{ type: 'spring', damping: 22 }} className="mt-6 flex justify-center">
                     <motion.div className="inline-flex items-center gap-3 px-4 py-2.5 rounded-full cursor-pointer"
@@ -582,7 +586,7 @@ export default function Home() {
                         <Music4 className="w-3.5 h-3.5" style={{ color: stationColor }} />
                       </motion.div>
                       <div className="flex flex-col">
-                        <span className={cn("text-xs font-semibold", isDark ? "text-white" : "text-zinc-900")}>正在播放</span>
+                        <span className={cn("text-xs font-semibold", isDark ? "text-white" : "text-zinc-900")}>{playbackStatus}</span>
                         <span className={cn("text-[10px]", isDark ? "text-white/45" : "text-zinc-500")}>{currentStation.name}</span>
                       </div>
                       <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold" style={{ background: `${stationColor}20`, color: stationColor }}>{currentStation.style1}</span>
@@ -790,7 +794,7 @@ export default function Home() {
                   {hasError
                     ? <><RotateCcw className="w-5 h-5 mr-2" />播放失败，点击重试</>
                     : userWantsPlay
-                      ? <><Pause className="w-5 h-5 mr-2" />{isSlowConnection ? '网络较慢，连接中…' : isLoading ? '加载中...' : '正在播放'}</>
+                      ? <><Pause className="w-5 h-5 mr-2" />{playbackStatus}</>
                       : <><Play className="w-5 h-5 mr-2" />立即开始</>}
                 </Button>
               </motion.div>

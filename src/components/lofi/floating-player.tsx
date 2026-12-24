@@ -556,7 +556,7 @@ const FullScreenPlayer = memo(({ onClose, remainingSeconds, suppressVinylTapUnti
 
             <button
               onClick={togglePlay}
-              aria-label={isPlaying ? '暂停' : '播放'}
+              aria-label={hasError ? '重试播放' : userWantsPlay ? '暂停' : '播放'}
               className="w-16 h-16 sm:w-18 sm:h-18 rounded-full flex items-center justify-center relative transition-transform duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
               style={{
                 background: `linear-gradient(135deg, ${stationColor}, ${stationColor}cc)`,
@@ -908,6 +908,8 @@ const MiniPlayer = memo(({ onExpand }: { onExpand: () => void }) => {
               /* 「慢」不是「失败」：还在连就别用红色，也别写成失败，
                  否则用户会去点重试，把已经缓冲好的部分全丢掉重来 */
               <span className="text-amber-600 dark:text-amber-400">网络较慢…</span>
+            ) : isLoading ? (
+              <span>{isPlaying ? '缓冲中…' : '连接中…'}</span>
             ) : (
               <>
                 <Clock className="w-2.5 h-2.5" />
@@ -928,7 +930,7 @@ const MiniPlayer = memo(({ onExpand }: { onExpand: () => void }) => {
           </button>
           <button
             onClick={(e) => { e.stopPropagation(); togglePlay(); }}
-            aria-label={isPlaying ? '暂停' : '播放'}
+            aria-label={hasError ? '重试播放' : userWantsPlay ? '暂停' : '播放'}
             className="w-8 h-8 rounded-full flex items-center justify-center active:scale-90 transition-transform"
             style={{ 
               background: `linear-gradient(135deg, ${stationColor}, ${stationColor}dd)`,
@@ -955,7 +957,7 @@ const MiniPlayer = memo(({ onExpand }: { onExpand: () => void }) => {
         <div className="hidden sm:flex items-center gap-2.5 relative z-10">
           <button
             onClick={(e) => { e.stopPropagation(); togglePlay(); }}
-            aria-label={isPlaying ? '暂停' : '播放'}
+            aria-label={hasError ? '重试播放' : userWantsPlay ? '暂停' : '播放'}
             className="w-8 h-8 rounded-full flex items-center justify-center active:scale-90 hover:scale-105 transition-transform"
             style={{ 
               background: `linear-gradient(135deg, ${stationColor}, ${stationColor}dd)`,

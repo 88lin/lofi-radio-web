@@ -114,6 +114,10 @@ const NO_PROGRESS_TIMEOUT_MS = 60000;
 const CONNECT_CEILING_MS = 120000;
 const WATCHDOG_PROBE_MS = 1000;
 
+// canplay 只保证能起播。Chromium 在播放前可能只报告约 2.25 秒的 MP3 缓冲。
+const MP3_STARTUP_BUFFER_SECONDS = 2;
+const HLS_STARTUP_BUFFER_SECONDS = 4;
+
 export function useAudioPlayer() {
   const audioRef = useRef<HTMLMediaElement | null>(null);
   const hlsRef = useRef<Hls | null>(null);
@@ -225,8 +229,7 @@ export function useAudioPlayer() {
         
         if (err.name === 'NotAllowedError') {
           console.log('[Player] Autoplay blocked, user interaction required');
-          setPlaying(false);
-          setLoading(false);
+          useAudioStore.getState().requestPause();
         } else if (err.name === 'AbortError') {
           console.log('[Player] Play request interrupted by media reload');
         } else {
@@ -730,8 +733,12 @@ export function useAudioPlayer() {
         }
         
         if (success) {
-          // 等待数据准备好
-          await new Promise(resolve => setTimeout(resolve, 300));
+          if (hlsRef.current) {
+            // 播放列表解析完成时分片可能还没到。短播放列表也不能一直等。
+            await waitForMediaReady(audio, signal, 2000, HLS_STARTUP_BUFFER_SECONDS);
+          } else {
+            await new Promise(resolve => setTimeout(resolve, 300));
+          }
           
           // 再次检查
           if (requestId !== loadRequestIdRef.current) return;
@@ -824,7 +831,7 @@ export function useAudioPlayer() {
         audio.load();
         success = true;
         
-        await waitForMediaReady(audio, signal, 5000);
+        await waitForMediaReady(audio, signal, 5000, MP3_STARTUP_BUFFER_SECONDS);
 
         // 检查请求是否有效
         if (requestId !== loadRequestIdRef.current) return;
@@ -895,7 +902,6 @@ export function useAudioPlayer() {
     // playing 事件 - 只有音频真正在播放时才触发
     const handlePlaying = () => {
       if (!loadControllerRef.current || audio.paused) return;
-      setLoading(false);
       setPlaying(true);
       syncPlayIntent('playing');
     };
@@ -907,14 +913,9 @@ export function useAudioPlayer() {
       syncPlayIntent('pause');
     };
     
-    // waiting 事件 - 缓冲中
+    // canplay 时可能仍在攒起播缓冲，等 playing 再结束加载状态。
     const handleWaiting = () => {
       if (loadControllerRef.current && useAudioStore.getState().userWantsPlay) setLoading(true);
-    };
-    
-    // canplay 事件 - 可以播放了
-    const handleCanPlay = () => {
-      setLoading(false);
     };
     
     // error 事件
@@ -955,14 +956,12 @@ export function useAudioPlayer() {
     audio.addEventListener('playing', handlePlaying);
     audio.addEventListener('pause', handlePause);
     audio.addEventListener('waiting', handleWaiting);
-    audio.addEventListener('canplay', handleCanPlay);
     audio.addEventListener('error', handleError);
     
     return () => {
       audio.removeEventListener('playing', handlePlaying);
       audio.removeEventListener('pause', handlePause);
       audio.removeEventListener('waiting', handleWaiting);
-      audio.removeEventListener('canplay', handleCanPlay);
       audio.removeEventListener('error', handleError);
       cleanup();
       audio.pause();
